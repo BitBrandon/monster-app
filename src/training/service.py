@@ -14,6 +14,7 @@ import pandas as pd
 
 from src.analysis.training_analysis import build_exercise_summary, build_prs, build_weekly_volume
 from src.storage import training as repo
+from src.training import burn
 from src.training.catalog import CATALOG, EQUIPMENT, KINDS, MUSCLES
 
 LOCAL_TZ = ZoneInfo("Europe/Madrid")
@@ -141,6 +142,7 @@ def save_session(user_id, payload, source="app"):
 def delete_session(user_id, session_id):
     deleted = repo.delete_session(user_id, session_id)
     if deleted:
+        burn.set_manual(user_id, session_id, None)
         rebuild_workout_tables(user_id)
     return deleted
 
@@ -165,6 +167,7 @@ def session_list(user_id, limit=20, offset=0):
     """Recent sessions with totals (duration, sets, volume, exercise names)."""
     known = exercises(user_id)
     result = []
+    weight, manual = burn._weight(user_id), burn.overrides(user_id)
     for s in repo.list_sessions(user_id, limit, offset):
         detail = session_detail(user_id, s["session_id"])
         sets = [x for ex in detail["exercises"] for x in ex["sets"]]
@@ -172,8 +175,9 @@ def session_list(user_id, limit=20, offset=0):
         if s["ended_at"]:
             minutes = round((datetime.fromisoformat(s["ended_at"])
                              - datetime.fromisoformat(s["started_at"])).total_seconds() / 60)
+        kcal, is_manual = burn.for_session(user_id, s["session_id"], minutes, len(sets), weight, manual)
         result.append({
-            **s, "duration_min": minutes, "total_sets": len(sets),
+            **s, "duration_min": minutes, "total_sets": len(sets), "kcal": kcal, "kcal_manual": is_manual,
             "total_volume": round(sum((x["weight"] or 0) * (x["reps"] or 0) for x in sets), 1),
             "exercises": [known.get(ex["exercise_id"], ex)["name"] for ex in detail["exercises"]],
         })

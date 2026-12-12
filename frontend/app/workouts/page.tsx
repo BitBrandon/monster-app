@@ -172,6 +172,15 @@ export default function WorkoutsPage() {
     catch { toast.error("No se pudo abrir el entreno", { description: "¿Hay conexión?" }); }
   }
 
+  async function fixKcal(sess: SessionSummary) {
+    const text = window.prompt(`Calorías de «${sess.title}» (déjalo vacío para volver a la estimación automática):`, sess.kcal_manual ? String(sess.kcal) : "");
+    if (text === null) return;
+    const v = text.trim() === "" ? null : Number(text.replace(",", "."));
+    if (v !== null && !(v > 0 && v <= 5000)) { toast.error("Pon un número entre 1 y 5000"); return; }
+    try { await trainingApi.setSessionKcal(sess.session_id, v); toast.success(v === null ? "Vuelve la estimación" : "Calorías corregidas"); await loadTraining(); }
+    catch { toast.error("No se pudo guardar", { description: "¿Hay conexión?" }); }
+  }
+
   async function saveAsRoutine(id: string) {
     try {
       const d = await detail(id);
@@ -409,6 +418,9 @@ export default function WorkoutsPage() {
                         <p className="text-[10px] mt-0.5" style={{ color: "var(--text-muted)" }}>
                           {when}{sess.duration_min != null && ` · ${sess.duration_min} min`} · {sess.exercises.length} ejercicios · {sess.total_sets} series
                         </p>
+                        <p className="text-[11px] mt-0.5 font-bold" style={{ color: accents.hl2 }}>
+                          ≈ {sess.kcal} kcal{sess.kcal_manual ? " (corregido)" : " (estimadas)"}
+                        </p>
                       </div>
                       <div className="text-right ml-4 flex-shrink-0">
                         <p className="text-sm font-black" style={{ color: accents.hl }}>{(sess.total_volume / 1000).toFixed(1)}k <span className="text-[10px] font-normal" style={{ color: "var(--text-muted)" }}>kg</span></p>
@@ -433,6 +445,8 @@ export default function WorkoutsPage() {
                         ))}
                         {d && (
                           <div className="px-5 py-3 flex flex-wrap gap-2 text-xs">
+                            <button onClick={() => fixKcal(sess)} className="px-3 py-2 rounded-xl font-bold"
+                              style={{ background: "var(--surface-2)", color: "var(--text-primary)" }}>Corregir kcal</button>
                             <button onClick={() => editSession(sess.session_id)} className="px-3 py-2 rounded-xl font-bold"
                               style={{ background: "var(--surface-2)", color: "var(--text-primary)" }}>Editar</button>
                             <button onClick={() => saveAsRoutine(sess.session_id)} className="px-3 py-2 rounded-xl font-bold"

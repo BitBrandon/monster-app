@@ -135,6 +135,11 @@ TABLES = {
         ["user_id", "entry_id", "date", "title", "minutes", "kcal", "detail", "created_at"],
         ["user_id", "entry_id"],
     ),
+    # Calories of a gym session corrected by hand (otherwise they are estimated from duration and weight)
+    "session_kcal": (
+        ["user_id", "session_id", "kcal"],
+        ["user_id", "session_id"],
+    ),
     # Small per-user settings stored on the server (the coach needs them): "injury" -> text
     "user_prefs": (
         ["user_id", "key", "value"],

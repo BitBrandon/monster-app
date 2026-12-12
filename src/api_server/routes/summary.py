@@ -10,7 +10,7 @@ from src.nutrition import service as nutrition
 from src.pantry import service as pantry
 from src.storage import finance as households
 from src.storage import repositories, training
-from src.training import extra
+from src.training import extra, service as training_service
 
 router = APIRouter(prefix="/summary", tags=["summary"])
 STEP_GOAL = 8000  # soft reference for the monster's mood, not a stored goal
@@ -82,5 +82,6 @@ def week(username: str = Depends(get_current_user)):
         "expiring": pantry.expiring(hid),
         "injury": extra.get_pref(username, "injury"),
         "extra_kcal_today": round(sum(e["kcal"] for e in extras if e["date"] == today.isoformat())),
+        "gym_kcal_today": round(sum(s["kcal"] for s in training_service.session_list(username, 5) if str(s["started_at"])[:10] == today.isoformat())),
         "moods": moods,
     }

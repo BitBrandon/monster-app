@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 
 from src.api_server.deps import get_current_user
 from src.storage import training as repo
-from src.training import service
+from src.training import burn, service
+from src.training.extra import ExtraError
 from src.training.catalog import EQUIPMENT, KINDS, MUSCLES
 from src.training.service import TrainingError
 
@@ -133,6 +134,22 @@ def save_session(session_id: str, body: SessionIn, username: str = Depends(get_c
         return {"session_id": service.save_session(username, {**body.model_dump(), "session_id": session_id})}
     except TrainingError as e:
         raise _bad_request(e)
+
+
+class KcalIn(BaseModel):
+    kcal: Optional[float] = None    # null = go back to the automatic estimate
+
+
+@router.put("/sessions/{session_id}/kcal")
+def set_session_kcal(session_id: str, body: KcalIn, username: str = Depends(get_current_user)):
+    """Correct the calories of a session by hand (or reset them)."""
+    if repo.get_session(username, session_id) is None:
+        raise HTTPException(status_code=404, detail="Entrenamiento no encontrado.")
+    try:
+        burn.set_manual(username, session_id, body.kcal)
+    except ExtraError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"session_id": session_id}
 
 
 @router.delete("/sessions/{session_id}")

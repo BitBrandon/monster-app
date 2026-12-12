@@ -3,12 +3,13 @@
 // last 30 days of calories next to body weight.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Plus, Sparkles, Star, Trash2, Warehouse } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Sparkles, Star, Trash2, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import AppShell from "@/components/AppShell";
 import LoadingScreen from "@/components/LoadingScreen";
 import AddFoodSheet from "@/components/meals/AddFoodSheet";
+import EditEntrySheet from "@/components/meals/EditEntrySheet";
 import { api, WeightRow } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
@@ -60,6 +61,7 @@ export default function MealsPage() {
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalText, setGoalText] = useState("");
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [editing, setEditing] = useState<FoodEntry | null>(null);
 
   const today = config?.today ?? localDate();
   const goal = settings.kcalIntakeGoal;
@@ -184,7 +186,7 @@ export default function MealsPage() {
               </div>
               {entries.map(e => (
                 <div key={e.entry_id} className="px-4 py-2.5 flex items-center gap-3" style={{ borderTop: "1px solid var(--border-col)" }}>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 cursor-pointer" onClick={() => setEditing(e)}>
                     <p className="text-sm truncate flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
                       {e.source === "ia" && <Sparkles size={12} style={{ color: accents.hl }} />}{e.source === "despensa" && <Warehouse size={12} style={{ color: accents.light }} />}{e.name}
                     </p>
@@ -193,6 +195,7 @@ export default function MealsPage() {
                     </p>
                   </div>
                   <span className="text-sm font-black tabular-nums" style={{ color: "var(--text-primary)" }}>{Math.round(e.kcal)}</span>
+                  <button onClick={() => setEditing(e)} aria-label="Editar" title="Editar" style={{ color: "var(--text-muted)" }}><Pencil size={15} /></button>
                   <button onClick={() => saveAsMine(e)} aria-label="Guardar en Míos" title="Guardar en Míos" style={{ color: "var(--text-muted)" }}><Star size={15} /></button>
                   {confirmDel === e.entry_id ? (
                     <button onClick={() => remove(e.entry_id, e.name)} className="text-[11px] font-bold px-2 py-1 rounded-lg" style={{ background: accents.hl2, color: "#fff" }}>Quitar</button>
@@ -242,6 +245,7 @@ export default function MealsPage() {
         </button>
       </main>
 
+      {editing && <EditEntrySheet entry={editing} onClose={() => setEditing(null)} onSaved={() => { loadDay(date); loadSummary(); }} />}
       {adding && (
         <AddFoodSheet date={date} initialMeal={adding} photoEnabled={config.photo_analysis}
           onClose={() => setAdding(null)} onSaved={() => { loadDay(date); loadSummary(); }} />

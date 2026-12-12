@@ -48,6 +48,8 @@ export type SessionSummary = {
   session_id: string; title: string; routine_id: string | null; started_at: string; ended_at: string | null;
   notes: string | null; source: "app" | "hevy"; duration_min: number | null; total_sets: number;
   total_volume: number; exercises: string[];
+  /** Estimated calories (duration x weight); kcal_manual = corrected by hand. */
+  kcal: number; kcal_manual: boolean;
 };
 export type SessionDetail = Omit<SessionSummary, "exercises"> & {
   exercises: { exercise_id: string; name: string; kind: Kind; sets: (SetValues & { set_type: SetType })[] }[];
@@ -288,6 +290,8 @@ export const trainingApi = {
     send<{ session_id: string }>("PUT", `/training/sessions/${encodeURIComponent(id)}`, payload),
   sessions: (limit = 20, offset = 0) => get<SessionSummary[]>(`/training/sessions?limit=${limit}&offset=${offset}`),
   session: (id: string) => get<SessionDetail>(`/training/sessions/${encodeURIComponent(id)}`),
+  setSessionKcal: (id: string, kcal: number | null) =>
+    send<{ session_id: string }>("PUT", `/training/sessions/${encodeURIComponent(id)}/kcal`, { kcal }),
   deleteSession: (id: string) => send<{ deleted: string }>("DELETE", `/training/sessions/${encodeURIComponent(id)}`),
   routines: () => get<Routine[]>("/training/routines"),
   createRoutine: (r: RoutinePayload) => send<{ routine_id: string }>("POST", "/training/routines", r),
